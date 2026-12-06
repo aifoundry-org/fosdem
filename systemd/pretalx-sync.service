@@ -1,0 +1,14 @@
+[Unit]
+Description=Read-only sync of Pretalx (fosdem-2027) to local SQLite
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=exedev
+WorkingDirectory=/home/exedev/pretalx-sync
+Environment="WEB_TRACK=AI Plumbers"
+ExecStart=/usr/bin/python3 /home/exedev/pretalx-sync/sync.py
+ExecStartPost=-/usr/bin/python3 /home/exedev/pretalx-sync/enrichment/match.py
+# what changed in the track since the previous sync (shown in the web UI and by `pretalx-sync report`)
+ExecStartPost=-/usr/bin/python3 /home/exedev/pretalx-sync/web/report.py --generate

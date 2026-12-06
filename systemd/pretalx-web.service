@@ -1,0 +1,13 @@
+[Unit]
+Description=AI Plumbers track browser (read-only view of synced Pretalx data)
+After=network.target
+
+[Service]
+User=exedev
+Environment="WEB_TRACK=AI Plumbers"
+Environment=WEB_PORT=8000
+ExecStart=/usr/bin/python3 /home/exedev/pretalx-sync/web/server.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

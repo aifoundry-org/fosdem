@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Pretalx sync
+
+[Timer]
+OnCalendar=*-*-* 03:00 Europe/Brussels
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

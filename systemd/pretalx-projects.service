@@ -1,0 +1,12 @@
+[Unit]
+Description=Projects tab: look again at the repositories the talks are about (moved? gone? stars, licence)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=exedev
+WorkingDirectory=/home/exedev/pretalx-sync
+# the 40 repositories that were looked at longest ago, GET requests only, under a minute;
+# writes data/projects/stats.json and nothing else
+ExecStart=/usr/bin/python3 /home/exedev/pretalx-sync/enrichment/project_stats.py --max 40

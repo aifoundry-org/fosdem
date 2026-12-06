@@ -1,0 +1,5 @@
+data/
+__pycache__/
+.venv/
+enrichment/speaker_research/tasks/
+enrichment/project_research/tasks/
