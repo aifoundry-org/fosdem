@@ -7,9 +7,15 @@ import datetime as dt
 import json
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-THEMES_FILE = os.path.join(os.path.dirname(HERE), "enrichment", "themes.json")
+ROOT = os.path.dirname(HERE)
+if ROOT not in sys.path:
+    sys.path.insert(1, ROOT)
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+
+THEMES_FILE = settings.THEMES   # <data>/themes.json; without it every talk is unthemed (see enrichment/themes.example.json)
 
 # lightning_minutes: the length of every talk in a session marked "lightning" (packed, no changeover inside)
 DAY_DEFAULT = {"date": "2027-01-31", "start": "09:00", "end": "18:00", "gap": 5,

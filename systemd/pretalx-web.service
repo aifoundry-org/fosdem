@@ -1,12 +1,12 @@
 [Unit]
-Description=AI Plumbers track browser (read-only view of synced Pretalx data)
+Description=Track browser (read-only view of the synced Pretalx data, one track)
 After=network.target
 
 [Service]
 User=exedev
-Environment="WEB_TRACK=AI Plumbers"
+# the track and the data folder come from /home/exedev/fosdem/config.env
 Environment=WEB_PORT=8000
-ExecStart=/usr/bin/python3 /home/exedev/pretalx-sync/web/server.py
+ExecStart=/usr/bin/python3 /home/exedev/fosdem/web/server.py
 Restart=on-failure
 
 [Install]

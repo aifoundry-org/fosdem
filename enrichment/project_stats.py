@@ -3,7 +3,7 @@
 
   project_stats.py check URL [URL...]    verify repositories, one line each (used while researching, see
                                          project_research/BRIEF.md); nothing is stored
-  project_stats.py [--max N] [--days D]  refresh data/projects/stats.json for the repos named in
+  project_stats.py [--max N] [--days D]  refresh <data>/projects/stats.json for the repos named in
                                          project_research/out/*.json and projects.json: new ones first, then the
                                          oldest; entries younger than D days (default 7) are left alone
   project_stats.py --all                 re-fetch everything
@@ -395,7 +395,7 @@ def refresh(argv):
     for k in [k for k in repos if k not in urls and not any(repos[u].get("key") == k for u in urls if u in repos)]:
         del repos[k]                    # no proposal names it any more
     save(stats)
-    print(f"project stats: {done} refreshed, {failed} skipped, {len(urls) - len(todo)} up to date \u00b7 {len(repos)} in {os.path.relpath(pj.stats_path(), ROOT)}")
+    print(f"project stats: {done} refreshed, {failed} skipped, {len(urls) - len(todo)} up to date \u00b7 {len(repos)} in {pj.stats_path()}")
     return 0
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Find earlier FOSDEM talks of this track's speakers in FOSDEM's published schedules.
 
-Downloads https://archive.fosdem.org/<year>/schedule/xml (cached in data/fosdem/), matches speaker
+Downloads https://archive.fosdem.org/<year>/schedule/xml (cached in <data>/fosdem/), matches speaker
 names (Pretalx name, researched real name, organizer aliases) and writes
 enrichment/speaker_research/fosdem.json:  {speaker code: [talk, ...]}.
 
@@ -18,10 +18,13 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TRACK = os.environ.get('WEB_TRACK', 'AI Plumbers')
-CACHE = os.path.join(ROOT, 'data', 'fosdem')
-OUT = os.path.join(HERE, 'speaker_research', 'fosdem.json')
-OVR = os.path.join(HERE, 'speaker_research', 'fosdem_overrides.json')
+if ROOT not in sys.path:
+    sys.path.insert(1, ROOT)
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+TRACK = settings.TRACK
+CACHE = settings.data('fosdem')       # FOSDEM's own schedule XML per year (a cache, can be re-downloaded)
+OUT = os.path.join(settings.SPEAKER_RESEARCH, 'fosdem.json')
+OVR = os.path.join(settings.SPEAKER_RESEARCH, 'fosdem_overrides.json')
 YEARS = range(2005, 2027)
 
 
@@ -76,15 +79,15 @@ def events(path, year):
 
 
 def speakers():
-    db = sqlite3.connect(os.path.join(ROOT, 'data', 'pretalx.db'))
+    db = sqlite3.connect(f'file:{settings.DB}?mode=ro', uri=True)
     rows = db.execute("""SELECT DISTINCT sp.code, sp.name FROM speakers sp JOIN submission_speakers ss ON ss.speaker = sp.code
                           JOIN submissions s ON s.code = ss.submission WHERE s.track = ?""", (TRACK,)).fetchall()
     enr = {}
-    p = os.path.join(ROOT, 'data', 'speaker_enrichment.json')
+    p = settings.data('speaker_enrichment.json')
     if os.path.exists(p):
         enr = json.load(open(p, encoding='utf-8')).get('speakers', {})
     orgs = {}
-    p = os.path.join(ROOT, 'data', 'organizers.json')
+    p = settings.data('organizers.json')
     if os.path.exists(p):
         o = json.load(open(p, encoding='utf-8'))
         orgs = {norm(x['name']): [x['name']] + (x.get('aliases') or []) for x in o.get('people', {}).values()}

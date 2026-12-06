@@ -2,8 +2,12 @@
 """Fetch each track's CfP page (linked from the Pretalx track description) as plain text."""
 import html, json, os, re, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'data', 'cfp')
-tracks = json.load(open(os.path.join(HERE, '..', 'data', 'raw', 'tracks.json')))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(1, os.path.dirname(HERE))
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+OUT = settings.data('cfp')
+os.makedirs(OUT, exist_ok=True)
+tracks = json.load(open(settings.data('raw', 'tracks.json')))
 def text_of(raw):
     raw = re.sub(r'(?is)<(script|style|nav|footer|svg)[^>]*>.*?</\1>', ' ', raw)
     raw = re.sub(r'(?i)<a [^>]*href="(mailto:)?([^"]+)"[^>]*>(.*?)</a>', lambda m: f"{m.group(3)} [{m.group(2)}]" if m.group(2) not in m.group(3) else m.group(3), raw)

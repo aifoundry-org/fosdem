@@ -1,5 +1,7 @@
-data/
 __pycache__/
 .venv/
-enrichment/speaker_research/tasks/
-enrichment/project_research/tasks/
+# The data lives in its own folder (PRETALX_DATA_DIR, ~/fosdem-data by default), never in this repository.
+data/
+*.db
+*.db-journal
+*.tmp

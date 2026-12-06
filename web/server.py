@@ -17,17 +17,20 @@ import time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-import picks as pk
-import projects as proj
-import report as reports
-import schedule as sched
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-DATA = os.environ.get("PRETALX_DATA_DIR", os.path.join(ROOT, "data"))
-DB = os.path.join(DATA, "pretalx.db")
-ANN = os.path.join(DATA, "annotations.db")
-TRACK = os.environ.get("WEB_TRACK", "AI Plumbers")
+if ROOT not in sys.path:
+    sys.path.insert(1, ROOT)
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+import picks as pk  # noqa: E402
+import projects as proj  # noqa: E402
+import report as reports  # noqa: E402
+import schedule as sched  # noqa: E402
+
+DATA = settings.DATA
+DB = settings.DB
+ANN = settings.ANNOTATIONS
+TRACK = settings.TRACK
 RESEARCH_KEYS = ("sources", "name", "likely_name", "real_name", "company", "company_detail", "company_confidence",
                  "company_source", "alt_company", "linkedin", "linkedin_confidence", "linkedin_source", "alt_linkedin",
                  "role", "github", "website", "other_profiles", "summary", "open_source", "talks", "flags", "note",
@@ -132,7 +135,7 @@ def load_data():
         s["hidden_speakers"] = sum(1 for x in s["speakers"] if x not in speakers)
         s["speakers"] = [x for x in s["speakers"] if x in speakers]
 
-    # open-source projects the proposals are about (enrichment/project_research), built from this track's rows only
+    # open-source projects the proposals are about (<data>/project_research, web/projects.py), built from this track's rows only
     try:
         projects = proj.view([{k: s[k] for k in ("code", "title", "abstract", "description", "notes")} for s in subs])
     except Exception as e:  # an add-on: a broken research or curation file must not take the browser down
@@ -162,14 +165,14 @@ def load_data():
     anns = {r[0]: {"verdict": r[1], "starred": bool(r[2]), "labels": json.loads(r[3] or "[]"), "note": r[4] or "",
                    "seen": bool(r[5]), "updated_at": r[6]}
             for r in a.execute("SELECT code, verdict, starred, labels, note, seen, updated_at FROM annotations") if r[0] in codes}
-    settings = {k: json.loads(v) for k, v in a.execute("SELECT key, value FROM settings")}
+    page_settings = {k: json.loads(v) for k, v in a.execute("SELECT key, value FROM settings")}
     a.close()
     return {
         "track": {"name": TRACK, "description": t["description"] if t else "", "color": t["color"] if t else None},
         "event": {"name": "FOSDEM 2027", "date_from": "2027-01-30", "date_to": "2027-01-31"},
         "synced_at": runs[0]["synced_at"] if runs else None, "runs": runs,
         "submissions": subs, "speakers": speakers, "changes": changes,
-        "annotations": anns, "settings": settings, "research": research_meta,
+        "annotations": anns, "settings": page_settings, "research": research_meta,
         "themes": sched.themes()["defs"], "projects": projects, "picks": picks,
     }
 
@@ -404,6 +407,7 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    os.makedirs(DATA, exist_ok=True)
     ann_db().close()
     threading.Thread(target=report_worker, daemon=True).start()
     print(f"Serving track '{TRACK}' on :{PORT}", flush=True)

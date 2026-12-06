@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Build data/speaker_enrichment.json for one track from two sources:
+"""Build <data>/speaker_enrichment.json for one track from two sources:
 
-1. the co-organizer research doc (applicants.json), matched to Pretalx speakers by talk title + name;
-2. per-speaker web research (speaker_research/out/<SPEAKER CODE>.json, see speaker_research/BRIEF.md).
+1. the co-organizer research doc (<data>/speaker_research/applicants.json, made by parse_docx.py; optional),
+   matched to Pretalx speakers by talk title + name;
+2. per-speaker web research (<data>/speaker_research/out/<SPEAKER CODE>.json, see speaker_research/BRIEF.md).
 
 Web research is newer and carries evidence, so it wins; the doc's values are kept as a fallback and
 shown next to it when the two disagree.
@@ -10,14 +11,18 @@ shown next to it when the two disagree.
 Second pass (speaker_research/BRIEF2.md): per proposal a vendor-pitch check (out_pitch/<PROPOSAL>.json),
 per speaker their earlier FOSDEM talks (fosdem.json, built by fosdem_history.py from FOSDEM's own
 schedules) and verified recordings elsewhere (out_videos/<SPEAKER>.json) -> a speaking record.
+<data> is the data folder (settings.py).
 
 Runs after every sync (ExecStartPost of pretalx-sync.service).
 """
 import collections, difflib, glob, json, os, re, sqlite3, sys, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
-TRACK = os.environ.get('WEB_TRACK', 'AI Plumbers')
-DB = os.path.join(HERE, '..', 'data', 'pretalx.db')
-RS = os.path.join(HERE, 'speaker_research')
+sys.path.insert(1, os.path.dirname(HERE))
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+TRACK = settings.TRACK
+DB = settings.DB
+RS = settings.SPEAKER_RESEARCH
+APPLICANTS = os.path.join(RS, 'applicants.json')
 WEB_DIR, PITCH_DIR, VIDEO_DIR = (os.path.join(RS, d) for d in ('out', 'out_pitch', 'out_videos'))
 # person-level flags shown in the UI. 'vendor' moved to the proposals (vendor-pitch check, a property of
 # the talk), 'experienced speaker' / 'no prior talks found' were replaced by the speaking record.
@@ -45,7 +50,7 @@ def name_sim(cands, spname):
         best = max(best, r)
     return best
 
-db = sqlite3.connect(DB); db.row_factory = sqlite3.Row
+db = sqlite3.connect(f'file:{DB}?mode=ro', uri=True); db.row_factory = sqlite3.Row
 subs = [dict(r) for r in db.execute("SELECT code, title FROM submissions WHERE track=?", (TRACK,))]
 spk = {r['code']: dict(r) for r in db.execute("""SELECT DISTINCT sp.code, sp.name FROM speakers sp
     JOIN submission_speakers ss ON ss.speaker=sp.code JOIN submissions s ON s.code=ss.submission WHERE s.track=?""", (TRACK,))}
@@ -53,7 +58,8 @@ sub_spk = {}
 for r in db.execute("SELECT ss.submission, ss.speaker FROM submission_speakers ss JOIN submissions s ON s.code=ss.submission WHERE s.track=?", (TRACK,)):
     sub_spk.setdefault(r[0], []).append(r[1])
 
-doc = json.load(open(os.path.join(HERE, 'applicants.json')))
+doc = (json.load(open(APPLICANTS, encoding='utf-8')) if os.path.exists(APPLICANTS)
+       else {'source': None, 'research_date': None, 'people': []})      # no co-organizer doc: web research only
 out, unmatched, by_sub = {}, [], {}
 for p in doc['people']:
     names = [p['name'], p['likely_name'], p['sheet_name']]
@@ -192,13 +198,17 @@ def canonical_companies(records):
 
 # ---- ties to the devroom's own organizers (conflict-of-interest awareness) ----
 # Employment at an organizer's company is detected from organizers.json; mentions of the organizers'
-# smaller organisations in the research text are listed per track here (big employers would be noise).
-TIE_TERMS = {'AI Plumbers': {'Ainekko': r'\b(ai)?nekko\b', 'AIFoundry': r'\baifoundry\b', 'Embecosm': r'\bembecosm\b',
-                             'Roofline AI': r'\broofline[ .-]?ai\b', 'Mosaic SoC': r'\bmosaic[ -]?soc\b',
-                             'NONMONOTONIC Networks': r'\bnonmonotonic\b'}}
+# smaller organisations in the research text are listed per track in <data>/organizers/tie_terms.json,
+# {"<track>": {"<organisation>": "<regex, matched against the lowercased text>"}} (big employers would be noise).
+def load_tie_terms():
+    path = settings.data('organizers', 'tie_terms.json')
+    if not os.path.exists(path):
+        return {}
+    return {k: v for k, v in json.load(open(path, encoding='utf-8')).items() if not k.startswith('_')}
+TIE_TERMS = load_tie_terms()
 
 def load_organizers():
-    path = os.path.join(HERE, '..', 'data', 'organizers.json')
+    path = settings.data('organizers.json')
     if not os.path.exists(path):
         return []
     o = json.load(open(path, encoding='utf-8'))
@@ -338,7 +348,7 @@ res = {'source': doc['source'], 'research_date': doc.get('research_date'), 'trac
        'speakers_not_in_doc': sorted(spk[c]['name'] for c in spk if c not in out),
        'not_researched': sorted(spk[c]['name'] for c in spk if c not in merged),
        'web_research_for_other_speakers': sorted(c for c in web if c not in spk)}
-tmp = os.path.join(HERE, '..', 'data', 'speaker_enrichment.json.tmp')
+tmp = settings.data('speaker_enrichment.json.tmp')
 json.dump(res, open(tmp, 'w'), ensure_ascii=False, indent=1)
 os.replace(tmp, tmp[:-4])
 print(f"doc: matched {len(out)}/{len(doc['people'])} entries · web research: {res['web_research']['count']}/{len(spk)} speakers "

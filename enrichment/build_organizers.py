@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Merge per-chunk organizer research (data/organizers/research/*.json) into data/organizers.json."""
-import glob, json, os, re, unicodedata, datetime
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..')
+"""Merge per-chunk organizer research (<data>/organizers/research/*.json) into <data>/organizers.json."""
+import glob, json, os, re, sys, unicodedata, datetime
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+sys.path.insert(1, ROOT)
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
 LINKS = ['linkedin', 'twitter', 'mastodon', 'bluesky', 'github', 'gitlab', 'website', 'blog', 'youtube', 'wikipedia']
 RANK = {'high': 3, 'medium': 2, 'low': 1, None: 0}
 def norm(s): return re.sub(r'[^a-z ]', '', unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().lower()).strip()
@@ -15,7 +17,7 @@ def clean_url(u):
     if not re.match(r'https?://', u): u = 'https://' + u.lstrip('/')
     return u
 devrooms, people, by_email, by_name = [], {}, {}, {}
-files = sorted(glob.glob(os.path.join(ROOT, 'data/organizers/research/*.json')))
+files = sorted(glob.glob(settings.data('organizers', 'research', '*.json')))
 for f in files:
     try: data = json.load(open(f))
     except Exception as e: print('SKIP', f, e); continue
@@ -60,10 +62,10 @@ for f in files:
         devrooms.append({k: d.get(k) for k in ('track_id', 'track', 'cfp_url', 'contact_emails', 'website', 'organizer_discovery', 'notes')} | {'people': ids, 'source_file': os.path.basename(f)})
 # add devrooms with no research yet (from the CfP index) so they show as gaps
 known = {d['track'] for d in devrooms}
-for t in json.load(open(os.path.join(ROOT, 'data/cfp/index.json'))):
+for t in json.load(open(settings.data('cfp', 'index.json'))):
     if t['track'] not in known and t['track'] not in ('Main Track', 'BOF', 'Junior'):
         known.add(t['track']); devrooms.append({'track_id': t['track_id'], 'track': t['track'], 'cfp_url': t['url'], 'contact_emails': [], 'people': [], 'pending': True})
 out = {'generated_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'files': [os.path.basename(f) for f in files],
        'devrooms': sorted(devrooms, key=lambda d: d['track'].lower()), 'people': people}
-json.dump(out, open(os.path.join(ROOT, 'data/organizers.json'), 'w'), indent=1, ensure_ascii=False)
+json.dump(out, open(settings.data('organizers.json'), 'w'), indent=1, ensure_ascii=False)
 print(f"{len(devrooms)} devrooms, {len(people)} people, {sum(len(p['devrooms']) > 1 for p in people.values())} multi-devroom, from {len(files)} files")

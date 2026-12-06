@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Open-source projects that the track's proposals are about (Projects tab).
 
-Inputs, all local (nothing is fetched here):
-  enrichment/project_research/out/<PROPOSAL CODE>.json  per proposal: the projects it covers, see BRIEF.md there
-  enrichment/project_research/projects.json             curation: names, aliases, umbrella grouping, "well-known"
-  data/projects/stats.json                              repo facts (stars, licence, moved-to), enrichment/project_stats.py
+Inputs, all local (nothing is fetched here), in the data folder (settings.py):
+  project_research/out/<PROPOSAL CODE>.json  per proposal: the projects it covers, see enrichment/project_research/BRIEF.md
+  project_research/projects.json             curation: names, aliases, umbrella grouping, "well-known"
+                                             (format: enrichment/project_research/projects.example.json)
+  projects/stats.json                        repo facts (stars, licence, moved-to), enrichment/project_stats.py
 
 A project's identity is its repository (repo_key); the same repo named differently in two proposals is one
 project, and renamed repos are followed through the redirects recorded in stats.json.
@@ -31,7 +32,11 @@ from urllib.parse import unquote, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-RESEARCH = os.path.join(ROOT, "enrichment", "project_research")
+if ROOT not in sys.path:
+    sys.path.insert(1, ROOT)
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+
+RESEARCH = settings.PROJECT_RESEARCH
 OUT_DIR = os.path.join(RESEARCH, "out")
 CURATION = os.path.join(RESEARCH, "projects.json")
 KNOWN_MIN_STARS = 1000      # "well-known" unless projects.json says otherwise
@@ -412,7 +417,7 @@ def build(subs, research=None, curation=None, stats=None):
 
 
 def data_dir():
-    return os.environ.get("PRETALX_DATA_DIR", os.path.join(ROOT, "data"))
+    return settings.DATA
 
 
 def stats_path():
@@ -453,7 +458,7 @@ def track_subs(track):
 
 
 def main(argv):
-    track = os.environ.get("WEB_TRACK", "AI Plumbers")
+    track = settings.TRACK
     v = build(track_subs(track))
     if "--json" in argv:
         json.dump(v, sys.stdout, ensure_ascii=False, indent=1)

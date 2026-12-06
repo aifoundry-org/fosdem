@@ -12,7 +12,8 @@
   picks_intake.py check [ID...]
         the stored lists as the browser will show them, with everything that looks wrong
 
-The lists never leave this machine: <data> is outside git.
+The lists hold opinions about people's talks: they live only in the data folder (<data>, a private
+git repository of its own), never in the code repository.
 """
 import datetime as dt
 import difflib
@@ -29,9 +30,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "web"))
 import picks as pk  # noqa: E402
+sys.path.insert(1, ROOT)
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
 
-TRACK = os.environ.get("WEB_TRACK", "AI Plumbers")
-DATA = os.environ.get("PRETALX_DATA_DIR", os.path.join(ROOT, "data"))
+TRACK = settings.TRACK
+DATA = settings.DATA
 
 _D = r"\-\u2010-\u2015\u2212"         # hyphen and the dashes people type, for use inside a character class
 DASH = f"[{_D}]"

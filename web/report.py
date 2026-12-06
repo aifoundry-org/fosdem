@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Sync reports: what changed in one track between two Pretalx syncs.
 
-Every sync stores the raw API responses in data/snapshots/<stamp>/<endpoint>.json.gz
+Every sync stores the raw API responses in <data>/snapshots/<stamp>/<endpoint>.json.gz
 plus meta.json (status, timings, skipped endpoints).  A report compares a successful
 snapshot with the previous successful one, restricted to a single track, and is cached
-as JSON in data/reports/<track-slug>/<stamp>.json.  Nothing here talks to Pretalx.
+as JSON in <data>/reports/<track-slug>/<stamp>.json.  Nothing here talks to Pretalx.
 
 Other tracks are never named: proposals that move away are reported as "moved to
 another track" and only their old (in-track) title is shown.
@@ -27,6 +27,10 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+if ROOT not in sys.path:
+    sys.path.insert(1, ROOT)
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+
 VERSION = 1
 STAMP_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d{6}$")
 
@@ -52,19 +56,8 @@ LONG_TEXT = 140  # answers longer than this get a word diff instead of old -> ne
 
 
 def config():
-    c = {"PRETALX_URL": "https://pretalx.fosdem.org", "PRETALX_EVENT": "fosdem-2027",
-         "PRETALX_DATA_DIR": os.path.join(ROOT, "data")}
-    path = os.path.join(ROOT, "config.env")
-    if os.path.exists(path):
-        for line in open(path, encoding="utf-8"):
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                k, v = line.split("=", 1)
-                c[k.strip()] = v.strip()
-    for k in c:
-        if os.environ.get(k):
-            c[k] = os.environ[k]
-    return c
+    """The settings (config.env + environment, see settings.py)."""
+    return settings.CFG
 
 
 def i18n(v):
@@ -704,8 +697,7 @@ def to_markdown(rep):
 
 # ------------------------------------------------------------------ CLI
 def main(argv):
-    c = config()
-    R = Reports(c["PRETALX_DATA_DIR"], os.environ.get("WEB_TRACK", "AI Plumbers"))
+    R = Reports(settings.DATA, settings.TRACK)
     if "--generate" in argv:
         made = R.generate_missing()
         latest = R.latest_ok()

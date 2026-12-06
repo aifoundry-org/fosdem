@@ -1,5 +1,5 @@
 /* Projects tab: the open-source projects the proposals are about, one plaque per project.
-   Data: D.projects from /api/data (built by web/projects.py from enrichment/project_research).
+   Data: D.projects from /api/data (built by web/projects.py from <data>/project_research).
    Also draws the "Projects" line of the proposal detail. Loaded after app.js. */
 
 const PJ = { open: new Set(), ix: null, subs: new Map(), src: null, seen: null };

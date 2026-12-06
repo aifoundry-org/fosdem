@@ -61,7 +61,7 @@ function avgScore(s) { const r = s.reviews.map((x) => num(x.score)).filter((x) =
 function lastChange(code) { const c = D.changes.find((x) => x.code === code); return c ? c.synced_at : null; }
 function isUnread(s) { const v = S.viewed[s.code]; if (!v) return true; const lc = lastChange(s.code); return !!(lc && lc > v); }
 const company = (p) => p?.research?.company || null;
-// Speaker research = web research (enrichment/speaker_research) merged with the co-organizer doc by match.py.
+// Speaker research = web research (<data>/speaker_research) merged with the co-organizer doc by match.py.
 const SRC_NAME = { web: 'web research', doc: 'co-organizer doc' };
 function confBadge(c, what, src) { return c && c !== 'supported' ? `<span class="badge conf-${c}" title="${esc(what)}: ${c}${src ? ` (${SRC_NAME[src] || src})` : ''}">${c}</span>` : ''; }
 const LI_ICON = '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.84-2.05 3.78-2.05 4.04 0 4.79 2.66 4.79 6.12V21h-4v-5.5c0-1.31-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21H9z"/></svg>';
@@ -606,7 +606,7 @@ function researchSource(total) {
   if (!R) return '';
   const days = (R.web_dates || []).map(fmtDay);
   const done = R.researched >= total ? '<b>Every speaker has been researched.</b>' : `<b>${total - R.researched} speaker${total - R.researched > 1 ? 's' : ''} not researched yet.</b>`;
-  return `${done} Profiles combine web research of ${R.web} speakers${days.length ? ` (${esc(days.join(', '))})` : ''} with the co-organizer doc <b>${esc(R.source)}</b> (${esc(R.research_date || '?')}, ${R.matched} speakers). Each fact needs a source that ties it to the same person; <span class="badge conf-probable">probable</span> / <span class="badge conf-unresolved">unresolved</span> mark weaker evidence, and <span class="badge alt">\u2260</span> means the two sources disagree. Open <i>Research</i> on a card for the evidence.`;
+  return `${done} Profiles combine web research of ${R.web} speakers${days.length ? ` (${esc(days.join(', '))})` : ''} ${R.source ? ` with the co-organizer doc <b>${esc(R.source)}</b> (${esc(R.research_date || '?')}, ${R.matched} speakers)` : ''}. Each fact needs a source that ties it to the same person; <span class="badge conf-probable">probable</span> / <span class="badge conf-unresolved">unresolved</span> mark weaker evidence, and <span class="badge alt">\u2260</span> means the two sources disagree. Open <i>Research</i> on a card for the evidence.`;
 }
 function renderSpeakers() {
   const all = Object.values(D.speakers), list = speakerList();

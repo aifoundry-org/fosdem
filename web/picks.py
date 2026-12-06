@@ -1,6 +1,6 @@
 """Organizers' picks: the proposals each organizer wants to see in the final schedule.
 
-One JSON file per organizer in <data>/picks/ (outside git: the lists are internal to the devroom),
+One JSON file per organizer in <data>/picks/ (the data folder: the lists are internal to the devroom),
 written by enrichment/picks_intake.py from the text the organizer sent. This module only reads the
 files and builds the part of /api/data that the Picks tab draws.
 
@@ -308,9 +308,9 @@ def view(subs, speakers, data_dir, track):
 
 if __name__ == "__main__":      # a quick look from the shell: python3 web/picks.py [--json]
     import sqlite3
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    data = os.environ.get("PRETALX_DATA_DIR", os.path.join(root, "data"))
-    trk = os.environ.get("WEB_TRACK", "AI Plumbers")
+    sys.path.insert(1, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import settings             # settings.py: config.env, and where the data folder is
+    data, trk = settings.DATA, settings.TRACK
     db = sqlite3.connect(f"file:{os.path.join(data, 'pretalx.db')}?mode=ro", uri=True)
     try:                        # the opening is part of every plan and no pick: the themes say which talk it is
         import schedule

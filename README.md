@@ -1,4 +1,4 @@
-# pretalx-sync
+# fosdem
 
 A read-only mirror of a [Pretalx](https://pretalx.com) event, and a review workbench for one
 track of it. Built for the organizers of the **AI Plumbers** devroom at FOSDEM 2027 (Sunday
@@ -12,9 +12,14 @@ and whether they give good talks, which talks are product pitches (FOSDEM does n
 which open-source projects the talks are about, which talks each organizer wants in the final
 schedule, and a planner for the day itself.
 
+This repository is the code. Everything the tools collect or the organizers write (the mirror, the
+research, verdicts, notes, picks, the schedule draft) lives in a separate **data folder**,
+`~/fosdem-data` by default, which is a private git repository of its own and is committed after
+every sync ([Data and backups](#data-and-backups)).
+
 - [What you get](#what-you-get) · [Principles](#principles) · [Requirements](#requirements) ·
-  [Setup](#setup) · [Configuration](#configuration) · [Security and privacy](#security-and-privacy) ·
-  [Day to day](#day-to-day)
+  [Setup](#setup) · [Configuration](#configuration) · [Data and backups](#data-and-backups) ·
+  [Security and privacy](#security-and-privacy) · [Day to day](#day-to-day)
 - Reference: [Sync](#sync) · [Track browser](#track-browser-web) ·
   [Sync reports](#sync-reports-what-changed) · [Handy SQL](#handy-sql) ·
   [Speaker research](#speaker-research) · [Projects](#projects-projects-tab) ·
@@ -57,7 +62,8 @@ schedule, and a planner for the day itself.
 ## Principles
 
 - **Nothing is ever written to Pretalx.** The sync sends GET requests only. Verdicts, notes,
-  labels, picks and the schedule draft live in `data/` on the machine and go nowhere else.
+  labels, picks and the schedule draft live in the data folder on the machine, and in the private
+  repository it is pushed to if you give it one; nowhere else.
 - **One track, nothing else.** The sync mirrors the whole event, but the web server only returns
   data of `WEB_TRACK`. Proposals of other tracks are never named, not even in the sync reports.
 - **No dependencies.** Python 3.12 standard library, SQLite, plain JavaScript and CSS, no build
@@ -81,24 +87,28 @@ schedule, and a planner for the day itself.
 
 ## Setup
 
-    git clone <this repository> ~/pretalx-sync && cd ~/pretalx-sync
+    git clone <this repository> ~/fosdem && cd ~/fosdem
 
-    # 1. The token (Pretalx: your user settings, API token). It stays outside the repository.
+    # 1. The token (Pretalx: your user settings, API token). It stays outside both repositories.
     mkdir -p ~/.config/pretalx-sync
     (umask 077; read -rsp 'Pretalx API token: ' t; echo; printf '%s\n' "$t" > ~/.config/pretalx-sync/token)
 
-    # 2. config.env: your Pretalx instance, event, token file and data directory (see Configuration).
+    # 2. The data folder, a git repository of its own (keep it private, see Data and backups):
+    mkdir ~/fosdem-data && git -C ~/fosdem-data init -b main
 
-    # 3. The first sync (about 2 minutes for FOSDEM), then the report of that run:
+    # 3. config.env: your Pretalx instance, event, track, token file and data folder (see Configuration).
+
+    # 4. The first sync (about 2 minutes for FOSDEM), the report of that run, the first backup:
     python3 sync.py
-    WEB_TRACK="AI Plumbers" python3 web/report.py --generate
+    python3 web/report.py --generate
+    python3 backup.py
 
-    # 4. The browser, on http://localhost:8000:
-    WEB_TRACK="AI Plumbers" python3 web/server.py
+    # 5. The browser, on http://localhost:8000:
+    python3 web/server.py
 
 Then the services. The units in `systemd/` are written for the user `exedev` and
-`/home/exedev/pretalx-sync`: change `User=`, the paths and `WEB_TRACK` in them (and the path in
-`pretalx-sync.sh`) first.
+`/home/exedev/fosdem`: change `User=` and the paths in them (and the path in `pretalx-sync.sh`)
+first.
 
     sudo cp systemd/*.service systemd/*.timer /etc/systemd/system/
     sudo systemctl daemon-reload
@@ -119,8 +129,8 @@ little to show. The workflows are under [Speaker research](#speaker-research),
 
 ## Configuration
 
-`config.env` (an environment variable of the same name wins; the file in the repository holds the
-values of this installation):
+`config.env`, read by `settings.py` (an environment variable of the same name wins; the file in the
+repository holds the values of this installation):
 
 | Key | Default | |
 |---|---|---|
@@ -128,14 +138,14 @@ values of this installation):
 | `PRETALX_EVENT` | `fosdem-2027` | the event's slug |
 | `PRETALX_TRACK` | empty | limit the SQLite tables to one track (exact English name); the raw JSON and the snapshots stay complete |
 | `PRETALX_TOKEN_FILE` | `~/.config/pretalx-sync/token` | the API token, one line, mode 600 |
-| `PRETALX_DATA_DIR` | `data/` next to `sync.py` | where everything generated goes |
-| `PRETALX_KEEP_SNAPSHOTS` | `60` | how many snapshots to keep |
+| `PRETALX_DATA_DIR` | `~/fosdem-data` | the data folder: everything collected, researched or written by hand |
+| `PRETALX_KEEP_SNAPSHOTS` | `60` | how many snapshots to keep in the folder (git keeps all of them) |
+| `WEB_TRACK` | `AI Plumbers` | the one track the page shows and the research is about (exact English name) |
 
 Environment of the web server and the units:
 
 | Variable | Default | |
 |---|---|---|
-| `WEB_TRACK` | `AI Plumbers` | the one track the page shows (exact English name) |
 | `WEB_PORT` | `8000` | |
 | `WEB_SYNC_UNIT` | `pretalx-sync.service` | what *Sync now* starts |
 | `WEB_SYNC_CMD` | unset | for testing: a command that *Sync now* runs instead of the unit |
@@ -144,6 +154,48 @@ Environment of the web server and the units:
 Written for FOSDEM 2027 and kept in the code: the event's name and dates (`web/server.py`), the
 devroom's day (`DAY_DEFAULT` in `web/schedule.py`: 31 January 2027, 09:00 to 18:00), and the
 FOSDEM years that `enrichment/fosdem_history.py` reads (2012 to 2026).
+
+## Data and backups
+
+Nothing in this repository is written at run time. All paths below are in the data folder
+(`PRETALX_DATA_DIR`, `~/fosdem-data` by default; `<data>` in the briefs and help texts):
+
+| Path | What |
+|---|---|
+| `pretalx.db`, `raw/`, `snapshots/<stamp>/` | the mirror, the latest API responses, every sync's responses (gzipped) |
+| `reports/<track>/` | what changed in the track from one sync to the next |
+| `annotations.db` | verdicts, stars, labels, notes, settings, the schedule draft and its history |
+| `speaker_research/` | research per speaker (`out/`, `out_videos/`) and proposal (`out_pitch/`), `fosdem.json`, the co-organizer document and `applicants.json` |
+| `speaker_enrichment.json` | all of that merged per speaker by `enrichment/match.py` |
+| `project_research/` | the projects of each proposal (`out/`), the curation (`projects.json`) |
+| `projects/stats.json` | stars, licences and renames of those projects' repositories |
+| `organizers.json`, `organizers/`, `cfp/` | the organizers of every devroom, their research, every call for proposals; `organizers/tie_terms.json` lists the organizers' smaller organisations |
+| `picks/` | the organizers' lists of picks |
+| `themes.json` | schedule themes and the skeleton of the day |
+| `backup/` | the two databases as SQL text |
+| `*/tasks/` | work lists for research runs |
+
+The repository has examples of the hand-written files: `enrichment/themes.example.json` and
+`enrichment/project_research/projects.example.json`. Every input is optional: without research the
+tabs that show it are empty; without `applicants.json` the profiles come from web research alone;
+without `themes.json` every talk is unthemed.
+
+**Backups.** The data folder is a git repository. `backup.py` dumps `annotations.db` and the change
+history of `pretalx.db` (its `changes` and `sync_runs` tables, the part a new sync cannot fetch
+again) as sorted SQL text into `backup/`, commits everything the folder's `.gitignore` lets
+through, and pushes when the repository has a remote called `origin`. It runs after every sync and
+after the nightly look at the projects' repositories, and as `pretalx-sync backup`. Not committed:
+the two databases themselves, `raw/`, `fosdem/` (a cache) and the task lists.
+
+To keep a copy off the machine, push the data folder to a **private** repository (for GitHub: a
+deploy key with write access on the machine), once:
+
+    git -C ~/fosdem-data remote add origin git@github.com:<you>/fosdem-data.git
+    git -C ~/fosdem-data push -u origin main
+
+To restore: clone it back to the data folder, run `python3 backup.py restore` (it creates the
+databases that are missing from `backup/*.sql`, and never overwrites one), then a sync, which
+refills the mirror and carries the change history over.
 
 ## Security and privacy
 
@@ -157,13 +209,12 @@ FOSDEM years that `enrichment/fosdem_history.py` reads (2012 to 2026).
   must carry `X-Requested-With: track-browser`, which keeps other web sites from posting to it
   from a visitor's browser.
 - **No accounts.** Everyone who opens the page sees and edits the same verdicts, notes, labels and
-  schedule draft (`data/annotations.db`).
-- **Confidential data stays out of git.** `data/` is ignored: the mirror, the snapshots, the
-  reports, the annotations, the organizers' picks, the organizer research and the caches. The
-  research results in `enrichment/` (`speaker_research/out*/`, `speaker_research/fosdem*.json`,
-  `project_research/out/`, `applicants.json` and the co-organizer document, `organizers.tsv` and
-  `organizers_extra.json`, `themes.json`) describe real people and unpublished proposals: they are
-  the organizers' working data and do not belong in a public repository.
+  schedule draft (`annotations.db` in the data folder).
+- **Confidential data stays out of the code repository.** The mirror, the reports, the
+  annotations, the picks and all research describe real people and unpublished proposals: they
+  live only in the data folder. Keep that repository private, and push it only where the
+  organizers alone can read it. The code repository holds no data of the event; its tests use
+  made-up proposals.
 - **Research rules** (from the briefs): public, professional information only (employer, role,
   public profiles, open-source work, talks, papers). Never home addresses, phone numbers, family,
   health, religion, politics or salary, nothing from leaked data or people-search sites, no full
@@ -177,6 +228,7 @@ FOSDEM years that `enrichment/fosdem_history.py` reads (2012 to 2026).
     pretalx-sync log                  # the sync's journal
     pretalx-sync report [TIMESTAMP]   # a sync report as Markdown (default: the latest)
     pretalx-sync reports              # all reports
+    pretalx-sync backup               # commit the data folder now (and push it, if it has a remote)
 
 In the page: *Sync now* (the report opens when it is done), and `?` for the shortcuts:
 
@@ -198,15 +250,16 @@ In the page: *Sync now* (the report opens when it is done), and `?` for the shor
 - `sync.py` pulls every readable API endpoint (GET only): submissions and speakers (with their
   answers), reviews, tracks, submission types, tags, questions and their options, rooms,
   schedules, slots, speaker information and mail templates, into
-  - `data/pretalx.db` – SQLite (flattened tables + `raw_*` full JSON, `changes`, `sync_runs`;
+  - `<data>/pretalx.db` – SQLite (flattened tables + `raw_*` full JSON, `changes`, `sync_runs`;
     views `track_summary` and `submissions_with_speakers`)
-  - `data/raw/*.json` – latest raw API payloads
-  - `data/snapshots/<timestamp>/` – gzipped history (last 60 runs)
+  - `<data>/raw/*.json` – latest raw API payloads
+  - `<data>/snapshots/<timestamp>/` – gzipped history (last 60 runs)
 - Schedule: `pretalx-sync.timer`, daily 03:00 Europe/Brussels. After the sync the unit runs
-  `enrichment/match.py` (speaker research) and `web/report.py --generate` (the report).
+  `enrichment/match.py` (speaker research), `web/report.py --generate` (the report) and
+  `backup.py` (commits the data folder).
 - Manual: `pretalx-sync` (run now, then prints the change report), `pretalx-sync status`,
   `pretalx-sync log`, or "Sync now" in the UI.
-- Each run writes `data/snapshots/<timestamp>/meta.json` (status running/ok/failed, timings,
+- Each run writes `<data>/snapshots/<timestamp>/meta.json` (status running/ok/failed, timings,
   skipped endpoints, error message) so the UI can tell what happened.
 - Pretalx (API v1) has no "changed since" filter, so every run is a full fetch (~2 min)
   and changes are detected locally by diffing against the previous run. Rows that appear twice
@@ -218,7 +271,7 @@ In the page: *Sync now* (the report opens when it is done), and `?` for the shor
   script per larger tab, `style.css`) and a small [JSON API](#http-api). `pretalx-web.service`
   runs it on `WEB_PORT`.
 - Server only ever returns data for `WEB_TRACK` (set in the unit file).
-- Verdicts / stars / labels / private notes live in `data/annotations.db`; never sent to Pretalx.
+- Verdicts / stars / labels / private notes live in `<data>/annotations.db`; never sent to Pretalx.
 - Every page load reads the mirror and the research files afresh, so a sync or a corrected
   research file shows on the next reload.
 
@@ -228,7 +281,7 @@ In the page: *Sync now* (the report opens when it is done), and `?` for the shor
   removed, or count/score changes for reviews the token can't read), edited fields with word
   diffs (title, abstract, notes, internal notes, tags, speakers, answers, …), speaker profile
   changes, schedule slots, and proposals that left the track (other tracks are never named).
-- Cached as JSON in `data/reports/<track>/<timestamp>.json`; built after every sync
+- Cached as JSON in `<data>/reports/<track>/<timestamp>.json`; built after every sync
   (`ExecStartPost`) and by the web server on demand / every minute.
 - UI: after **Sync now** finishes the report pops up automatically (it survives a page reload);
   a failed sync shows the error instead. Click the "Synced … ago" text for the latest report.
@@ -240,39 +293,41 @@ In the page: *Sync now* (the report opens when it is done), and `?` for the shor
   `/api/status` includes `last_run` and `last_ok`.
 
 ## Handy SQL
-    sqlite3 data/pretalx.db "select * from track_summary"
-    sqlite3 data/pretalx.db "select code,title,speaker_names from submissions where track='AI Plumbers'"
-    sqlite3 data/pretalx.db "select * from changes order by synced_at desc limit 50"
+    sqlite3 ~/fosdem-data/pretalx.db "select * from track_summary"
+    sqlite3 ~/fosdem-data/pretalx.db "select code,title,speaker_names from submissions where track='AI Plumbers'"
+    sqlite3 ~/fosdem-data/pretalx.db "select * from changes order by synced_at desc limit 50"
 
 ## Speaker research
 Every speaker in the track has a researched profile, built from two sources and merged per
 Pretalx speaker code by `enrichment/match.py` (runs automatically after every sync):
 
-1. **Web research** (`enrichment/speaker_research/out/<SPEAKER CODE>.json`, one file per speaker):
+1. **Web research** (`<data>/speaker_research/out/<SPEAKER CODE>.json`, one file per speaker):
    company + role, LinkedIn, GitHub, website, a short professional summary, open-source involvement,
    earlier talks, flags (maintainer, founder, academic, identity uncertain), how identity was
    confirmed, and evidence links. Method, identity rules and privacy rules are in
    `enrichment/speaker_research/BRIEF.md`. (The first pass also set person-level "vendor" /
    "experienced speaker" flags; they are no longer shown, see the second pass below.)
-2. **Co-organizer doc** (a Word table of the applicants with company and LinkedIn, made by a co-organizer):
-   `enrichment/parse_docx.py <docx> > enrichment/applicants.json`, matched by talk title + name.
+2. **Co-organizer doc** (optional; a Word table of the applicants with company and LinkedIn, made by a
+   co-organizer): `enrichment/parse_docx.py <docx> > <data>/speaker_research/applicants.json`, matched
+   by talk title + name.
 
 Merge rules: the more confident source wins (web research on a tie, it is newer); when the two
 disagree, the other answer stays visible (≠ badge, "Sources disagree" row). Company spellings are
 unified (`ALIASES` in match.py) so the Speakers tab groups them. Ties to the devroom organizers
-(`data/organizers.json`) are derived too: the speaker is an organizer, works at an organizer's
-company, or the research mentions an organizer's organisation (`TIE_TERMS`).
+(`<data>/organizers.json`) are derived too: the speaker is an organizer, works at an organizer's
+company, or the research mentions one of the organizers' smaller organisations, listed per track
+in `<data>/organizers/tie_terms.json` (`{"<track>": {"<organisation>": "<regex>"}}`).
 
 New speakers later (e.g. an added co-speaker) show a "not researched" badge. To research them:
 
     python3 enrichment/research_tasks.py --status      # coverage
     python3 enrichment/research_tasks.py --batches 1   # task file(s) for speakers without a profile
-    # give enrichment/speaker_research/tasks/batch-00.json + BRIEF.md to a researcher (human or agent),
-    # who writes out/<CODE>.json; then:
+    # give <data>/speaker_research/tasks/batch-00.json + enrichment/speaker_research/BRIEF.md to a
+    # researcher (human or agent), who writes <data>/speaker_research/out/<CODE>.json; then:
     python3 enrichment/match.py      # then reload the browser page
 
 `--all` re-creates tasks for everyone (e.g. to refresh profiles before the event). Corrections can
-be made by editing a speaker's `out/<CODE>.json` directly.
+be made by editing a speaker's `<data>/speaker_research/out/<CODE>.json` directly.
 
 ### Second pass: vendor pitches and speaking record
 Brief: `enrichment/speaker_research/BRIEF2.md`; tasks from `enrichment/review_tasks.py`
@@ -287,10 +342,10 @@ Brief: `enrichment/speaker_research/BRIEF2.md`; tasks from `enrichment/review_ta
   Overview panel listing every flagged proposal.
 - **Speaking record, per speaker**:
   - FOSDEM talks come from FOSDEM's own schedules 2012–2026 (`enrichment/fosdem_history.py`,
-    cached in `data/fosdem/<year>.xml`, result `speaker_research/fosdem.json`; re-run
+    cached in `<data>/fosdem/<year>.xml`, result `<data>/speaker_research/fosdem.json`; re-run
     automatically by match.py). Devroom welcomes don't count. Talks in this devroom or its
     predecessor (Low-level AI Engineering and Hacking, 2025) are starred as "this devroom".
-    Wrong or missing matches: `speaker_research/fosdem_overrides.json` (`names`: extra
+    Wrong or missing matches: `<data>/speaker_research/fosdem_overrides.json` (`names`: extra
     spellings per speaker code, `reject`: event ids like `2023/14281`).
   - Recordings elsewhere (`out_videos/<SPEAKER CODE>.json`): every video verified (YouTube/Vimeo
     oEmbed or page check) and tied to the speaker by name, plus the one to *watch first*.
@@ -306,7 +361,7 @@ joined on every data request by `web/projects.py` (cached until one of them chan
 proposals of `WEB_TRACK` only:
 
 1. **Which talk covers which project**: web research per proposal,
-   `enrichment/project_research/out/<PROPOSAL CODE>.json` (brief: `project_research/BRIEF.md`).
+   `<data>/project_research/out/<PROPOSAL CODE>.json` (brief: `enrichment/project_research/BRIEF.md`).
    Roles: `subject` (the talk is about it) and `used` (the talk has a real part about it; "uses it"
    in the UI) count as talks. `mentioned` does not; it shows as *Also named in* on the plaque and
    *also names* on the proposal. The file also says what the talk is about when that is not open
@@ -315,11 +370,12 @@ proposals of `WEB_TRACK` only:
    proposal does not name (found through the speaker's repository); it is counted and tagged.
    `text_hash` is a fingerprint of the proposal text the result is based on: when the speaker edits
    the proposal later, its talks are tagged *edited since* until it is checked again.
-2. **How a project is shown**: `enrichment/project_research/projects.json`, found by repository;
-   fields are explained at its top (name, aliases, one-line description, extra repositories that
+2. **How a project is shown**: `<data>/project_research/projects.json` (start from
+   `enrichment/project_research/projects.example.json`), found by repository; fields are explained
+   at its top (name, aliases, one-line description, extra repositories that
    belong on the same plaque, a mirror to take stars from, the well-known override, names that must
    not be searched for in texts because they are ordinary words).
-3. **Repository facts** (exists? moved? stars, licence, archived, logo): `data/projects/stats.json`,
+3. **Repository facts** (exists? moved? stars, licence, archived, logo): `<data>/projects/stats.json`,
    a cache written by `enrichment/project_stats.py`. `pretalx-projects.timer` (daily 03:30
    Europe/Brussels, units in `systemd/`) refreshes the 40 entries that were looked at longest ago,
    which takes under a minute and gets round to every repository about once a week. It is separate
@@ -349,15 +405,16 @@ them:
 
     python3 enrichment/project_tasks.py --status      # coverage; lists new and edited proposals
     python3 enrichment/project_tasks.py --batches 1   # task file(s) for those (edited: with the earlier result)
-    # give enrichment/project_research/tasks/batch-00.json + BRIEF.md to a researcher (human or agent),
-    # who writes out/<CODE>.json and verifies every repository with:
+    # give <data>/project_research/tasks/batch-00.json + enrichment/project_research/BRIEF.md to a
+    # researcher (human or agent), who writes <data>/project_research/out/<CODE>.json and verifies
+    # every repository with:
     python3 enrichment/project_stats.py check <URL>...
     # then:
     python3 enrichment/project_stats.py               # facts for the new repositories
     python3 web/projects.py                           # summary and consistency warnings; reload the page
 
 `project_tasks.py --all` (or `CODE...`) re-creates tasks for everything (or for the given proposals).
-Corrections: edit a proposal's `out/<CODE>.json` (role, repository) or `projects.json` (how it is
+Corrections: edit a proposal's `<data>/project_research/out/<CODE>.json` (role, repository) or `projects.json` (how it is
 shown); the page picks the change up on reload and reports unreadable files at the top of the tab.
 Tests: `python3 -m unittest discover -s tests`.
 
@@ -441,7 +498,7 @@ or without bullets, breaks, `or swap with X` alternates, `Reserve (20m): X` line
 that says *lightning* over the lines that follow it, a line in brackets, a `[remark]` or
 `(could be ...)` after a title, rows copied out of a table with the speaker three spaces or a
 tab after the title; plain lists of titles, codes or Pretalx links work too), matches every
-line to a proposal of the track and writes `data/picks/<organizer id>.json` next to the text as
+line to a proposal of the track and writes `<data>/picks/<organizer id>.json` next to the text as
 sent (`.txt`). In a list without numbered sessions the headings are the sessions: `talks:` ...
 `lightning talks:`, a plain line over bullets, or a bullet over other bullets (more indented,
 `**` under `*`, or another sign at the same margin, `*` over `-`, when the list starts with
@@ -464,7 +521,7 @@ a row out of a table the column that is a title is the pick; what the other colu
 it is kept (`Speaker – lightning talk`, `Speaker (combined)`), the names are only hints for the
 match. *lightening* and *lighting talks* are read as lightning. Only `N/10` is read as the
 sender's own score; a bare number in brackets is taken for a hint (the review average, say). An
-earlier list of the same organizer moves to `data/picks/archive/`. The page reads the folder on
+earlier list of the same organizer moves to `<data>/picks/archive/`. The page reads the folder on
 every load and shows unreadable files at the top of the tab.
 
 File format (`"format": 1`): `organizer`, `received`, `source`, `note`, `blocks [{n, title,
@@ -477,7 +534,7 @@ a talk named in brackets; to count such a talk after all, move it to `items`), `
 mention of a talk), `unmatched [{as_sent, reason, block, start, minutes}]`, `decisions [{date,
 by, text}]` (where the file departs from the text as sent, and who said so). Times are
 optional; a list without them still counts, and so do sessions without hours (`start` and `end`
-null). The lists hold opinions about people's talks: they stay in `data/picks/` (outside git)
+null). The lists hold opinions about people's talks: they stay in `<data>/picks/` (in the data folder, never in this repository)
 and are served for `WEB_TRACK` only.
 
 ## Schedule planner (Schedule tab)
@@ -497,13 +554,14 @@ and are served for `WEB_TRACK` only.
   demos`, ...) is one from the start; the menu switches it off. Its picker lists first the
   talks that most lists want as lightning talks. *Tidy by theme* leaves it alone. Stored as
   `lightning` on the session and `day.lightning_minutes`; exports say `lightning talk`.
-- Themes: `enrichment/themes.json` assigns every AI Plumbers proposal a theme, a topic label
+- Themes: `<data>/themes.json` assigns every AI Plumbers proposal a theme, a topic label
   and an in-theme order (so related talks sit next to each other). New proposals are
   auto-classified by keywords (marked `*` in the UI) and can be re-themed per talk.
-  `sessions` there defines the default skeleton (which themes share a session).
+  `sessions` there defines the default skeleton (which themes share a session). The format is
+  in `enrichment/themes.example.json`; without the file every talk is unthemed.
 - Talk length = what the speaker asked for in their notes (`requested_minutes`, parsed by
   `web/schedule.py`), else the theme/day default; overridable per talk.
-- Draft is stored in `data/annotations.db` (`schedule` + `schedule_history`, last 500
+- Draft is stored in `<data>/annotations.db` (`schedule` + `schedule_history`, last 500
   versions). Optimistic locking (`base_version`) avoids overwriting a co-organizer's edits.
   Nothing is written to Pretalx.
 - API: `GET /api/schedule` (`?default=1` = fresh skeleton, unsaved), `POST /api/schedule {doc, base_version}`.
@@ -512,11 +570,11 @@ and are served for `WEB_TRACK` only.
 ## Organizers (Organizers tab)
 - Shows the devroom's own organizers, and only those of `WEB_TRACK`: affiliation, role, public
   profiles, projects, earlier FOSDEM talks, whether they speak in the track, and the sources.
-- Inputs: the team list as pasted from Pretalx (`enrichment/organizers.tsv` plus
+- Inputs: the team list as pasted from Pretalx (`<data>/organizers/organizers.tsv` plus
   `organizers_extra.json`; the teams API was not readable with an organizer's token), each
   devroom's CfP page, linked from its Pretalx track description (`enrichment/fetch_cfps.py`, into
-  `data/cfp/`), and web research per organizer (`data/organizers/research/*.json`). All of it is
-  merged by `enrichment/build_organizers.py` into `data/organizers.json`.
+  `<data>/cfp/`), and web research per organizer (`<data>/organizers/research/*.json`). All of it is
+  merged by `enrichment/build_organizers.py` into `<data>/organizers.json`.
 - The same file tells `match.py` who the organizers are (for the speakers' ties to them) and gives
   the Picks tab the names of the lists.
 
@@ -540,19 +598,24 @@ POST requests need the header `X-Requested-With: track-browser`.
 
 ## Repository layout
 
-    sync.py, schema.sql, config.env   the sync
+    settings.py, config.env           the settings, and where the data folder is
+    sync.py, schema.sql               the sync
+    backup.py                         commits the data folder (and restores its databases)
     web/                              server.py, report.py, schedule.py, projects.py, picks.py, and
                                       the page (index.html, app.js, a script per larger tab, style.css)
-    enrichment/                       research briefs, task and merge scripts, picks intake, themes
+    enrichment/                       research briefs, task and merge scripts, picks intake, and
+                                      examples of the hand-written data files
     systemd/                          services, timers and the pretalx-sync command
-    tests/                            unit tests
-    data/                             everything generated (not in git)
+    tests/                            unit tests (made-up data only)
+
+Everything else is in the data folder ([Data and backups](#data-and-backups)).
 
 ## Tests
 
     python3 -m unittest discover -s tests
 
-64 tests of the picks intake, the projects view and the repository facts. They need no network.
+70 tests of the picks intake, the projects view, the repository facts and the backups. They need
+no network and use temporary folders, never the data folder.
 
 ## How it was built
 Built from 28 November to 6 December 2026 by Shelley, the coding agent of exe.dev, in

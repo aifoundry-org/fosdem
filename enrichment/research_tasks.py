@@ -19,10 +19,12 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TRACK = os.environ.get("WEB_TRACK", "AI Plumbers")
-DB = os.path.join(ROOT, "data", "pretalx.db")
-OUT = os.path.join(HERE, "speaker_research", "out")
-TASKS = os.path.join(HERE, "speaker_research", "tasks")
+sys.path.insert(1, ROOT)
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+TRACK = settings.TRACK
+DB = settings.DB
+OUT = os.path.join(settings.SPEAKER_RESEARCH, "out")
+TASKS = os.path.join(settings.SPEAKER_RESEARCH, "tasks")
 
 FREEMAIL = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com",
             "me.com", "proton.me", "protonmail.com", "pm.me", "gmx.de", "gmx.net", "web.de", "posteo.de",
@@ -69,7 +71,7 @@ def hints(answers):
 
 
 def load():
-    db = sqlite3.connect(DB)
+    db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
     subs = {r["code"]: dict(r) for r in db.execute("SELECT * FROM submissions WHERE track=?", (TRACK,))}
     links = [(r[0], r[1]) for r in db.execute(
@@ -80,7 +82,7 @@ def load():
     for r in db.execute("SELECT target_code, question, answer FROM answers"):
         ans.setdefault(r[0], []).append((r[1], r[2]))
     db.close()
-    enr_path = os.path.join(ROOT, "data", "speaker_enrichment.json")
+    enr_path = settings.data("speaker_enrichment.json")
     doc = {}
     if os.path.exists(enr_path):
         e = json.load(open(enr_path, encoding="utf-8"))

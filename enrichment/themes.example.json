@@ -1,0 +1,83 @@
+{
+ "_comment": "EXAMPLE. Copy it to <data>/themes.json (the data folder, see settings.py) and edit it there. Themes for the Schedule tab, in suggested day order. Each theme: id, name, color, optionally default_minutes (the length of its talks), keywords (regular expressions, case-insensitive) that classify proposals not listed under talks (marked 'auto' in the UI), and talks: [proposal code, topic label] pairs in the order in which they should sit next to each other. The theme with the id 'opening' holds the devroom's welcome.",
+ "themes": [
+  {
+   "id": "opening",
+   "name": "Opening",
+   "color": "#64748b",
+   "default_minutes": 5,
+   "talks": [
+    [
+     "ABC123",
+     "welcome"
+    ]
+   ]
+  },
+  {
+   "id": "hardware",
+   "name": "Hardware and kernels",
+   "color": "#0ea5e9",
+   "keywords": [
+    "\\bgpus?\\b",
+    "\\bnpus?\\b",
+    "risc-?v",
+    "kernels?\\b"
+   ],
+   "talks": [
+    [
+     "DEF456",
+     "RISC-V vector units"
+    ],
+    [
+     "GHJ789",
+     "GPU kernels"
+    ]
+   ]
+  },
+  {
+   "id": "serving",
+   "name": "Serving",
+   "color": "#22c55e",
+   "keywords": [
+    "inference",
+    "serving",
+    "\\bvllm\\b",
+    "llama\\.cpp"
+   ],
+   "talks": []
+  },
+  {
+   "id": "agents",
+   "name": "Agents",
+   "color": "#f97316",
+   "keywords": [
+    "\\bagents?\\b",
+    "\\bmcp\\b",
+    "tool calling"
+   ],
+   "talks": []
+  }
+ ],
+ "_comment_sessions": "Default day skeleton: each session holds one or more adjacent themes. Empty slots are shared out evenly to fill the day.",
+ "sessions": [
+  {
+   "title": "Opening",
+   "themes": [
+    "opening"
+   ]
+  },
+  {
+   "title": "Hardware and kernels",
+   "themes": [
+    "hardware"
+   ]
+  },
+  {
+   "title": "Serving and agents",
+   "themes": [
+    "serving",
+    "agents"
+   ]
+  }
+ ]
+}

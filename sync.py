@@ -14,14 +14,9 @@ import time
 import urllib.error
 import urllib.request
 
-CFG = {
-    "PRETALX_URL": "https://pretalx.fosdem.org",
-    "PRETALX_EVENT": "fosdem-2027",
-    "PRETALX_TRACK": "",
-    "PRETALX_TOKEN_FILE": os.path.expanduser("~/.config/pretalx-sync/token"),
-    "PRETALX_DATA_DIR": os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"),
-    "PRETALX_KEEP_SNAPSHOTS": "60",
-}
+import settings  # config.env + environment, and where the data folder is
+
+CFG = settings.CFG
 
 # endpoint -> extra query string
 ENDPOINTS = {
@@ -39,19 +34,6 @@ ENDPOINTS = {
     "speaker-information": "",
     "mail-templates": "",
 }
-
-
-def load_config():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.env")
-    if os.path.exists(path):
-        for line in open(path):
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                k, v = line.split("=", 1)
-                CFG[k.strip()] = v.strip()
-    for k in CFG:
-        if os.environ.get(k):
-            CFG[k] = os.environ[k]
 
 
 def log(*a):
@@ -249,7 +231,6 @@ def fail(snap_dir, msg, code):
 
 
 def main():
-    load_config()
     data_dir = CFG["PRETALX_DATA_DIR"]
     stamp = dt.datetime.now().strftime("%Y-%m-%dT%H%M%S")
     raw_dir = os.path.join(data_dir, "raw")

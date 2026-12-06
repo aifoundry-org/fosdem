@@ -19,11 +19,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "web"))
 from projects import text_hash  # noqa: E402  (fingerprint of a proposal's text)
-TRACK = os.environ.get("WEB_TRACK", "AI Plumbers")
-DATA = os.environ.get("PRETALX_DATA_DIR", os.path.join(ROOT, "data"))
-PR = os.path.join(HERE, "project_research")
+import settings  # noqa: E402  (settings.py: config.env, and where the data folder is)
+TRACK = settings.TRACK
+DATA = settings.DATA
+PR = settings.PROJECT_RESEARCH
 OUT, TASKS = os.path.join(PR, "out"), os.path.join(PR, "tasks")
-PITCH = os.path.join(HERE, "speaker_research", "out_pitch")
+PITCH = os.path.join(settings.SPEAKER_RESEARCH, "out_pitch")
 URL_RE = re.compile(r"https?://[^\s,;)>\]\"']+")
 
 
