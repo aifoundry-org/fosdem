@@ -601,6 +601,7 @@ POST requests need the header `X-Requested-With: track-browser`.
 ## Repository layout
 
     cfp/                              the devroom's calls for proposals, 2025 to 2027
+    docs/                             plans, such as the move to FOSDEM 2028
     settings.py, config.env           the settings, and where the data folder is
     sync.py, schema.sql               the sync
     backup.py                         commits the data folder (and restores its databases)
