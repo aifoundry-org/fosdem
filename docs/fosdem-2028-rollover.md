@@ -1,7 +1,7 @@
 # From FOSDEM 2027 to FOSDEM 2028
 
-*Status: proposal, December 2026. Nothing here is built yet, and nothing changes before the
-event on 31 January 2027.*
+*Status: agreed in December 2026 ([decisions](#decisions-december-2026)). Nothing is built yet,
+and nothing changes before the event on 31 January 2027.*
 
 After FOSDEM 2027 the same tools have to serve the devroom's 2028 call for proposals. Two goals:
 
@@ -147,15 +147,17 @@ person submitted in 2027, how it ended, its review score, our verdict.
 - **The same folder, overwritten each year, with old years kept as git tags:** the least work,
   but 2027 is only reachable by checking out a tag, and the browser cannot compare.
 
-## Decisions needed
+## Decisions (December 2026)
 
-1. Per-event folders in the one data repository (proposed), or one of the alternatives.
-2. How long we keep 2027's personal data: speakers' addresses and biographies, rejected
-   proposals, reviews, our notes. Proposed: all of it until the 2028 schedule is out, then 2027
-   reduced to what comparisons need (codes, names, address hashes, titles, outcomes, scores).
-3. Whether our 2027 verdicts and notes are shown in 2028 at all (proposed: only when clicked).
-4. Whether to tag the data folder at this year's milestones as well (reviews done, schedule
-   published), so that 2028 can be compared with 2027 at the same point of the cycle.
+1. **Per-event folders** in the one data repository, as proposed above.
+2. **2027's personal data** (speakers' addresses and biographies, rejected proposals, reviews, our
+   notes) is kept, all of it, at least until the 2028 schedule is out. Whether to reduce it after
+   that, for example to what the comparisons need (codes, names, address hashes, titles,
+   outcomes, scores), is decided then.
+3. **Our 2027 verdicts and notes** appear in 2028 only when someone clicks for them.
+4. **Tags at this year's milestones** (reviews done, schedule published), to compare 2028 with
+   2027 at the same point of the cycle: to be decided in late December 2026. Waiting loses
+   nothing, as the last 60 syncs keep a dated snapshot each.
 
 ## Order of work
 
