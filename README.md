@@ -17,6 +17,8 @@ research, verdicts, notes, picks, the schedule draft) lives in a separate **data
 `~/fosdem-data` by default, which is a private git repository of its own and is committed after
 every sync ([Data and backups](#data-and-backups)).
 
+The devroom's calls for proposals (2025, 2026, 2027) are in [`cfp/`](cfp/).
+
 - [What you get](#what-you-get) · [Principles](#principles) · [Requirements](#requirements) ·
   [Setup](#setup) · [Configuration](#configuration) · [Data and backups](#data-and-backups) ·
   [Security and privacy](#security-and-privacy) · [Day to day](#day-to-day)
@@ -598,6 +600,7 @@ POST requests need the header `X-Requested-With: track-browser`.
 
 ## Repository layout
 
+    cfp/                              the devroom's calls for proposals, 2025 to 2027
     settings.py, config.env           the settings, and where the data folder is
     sync.py, schema.sql               the sync
     backup.py                         commits the data folder (and restores its databases)
