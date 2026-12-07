@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly look at the repositories on the Projects tab
+
+[Timer]
+OnCalendar=*-*-* 03:30 Europe/Brussels
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

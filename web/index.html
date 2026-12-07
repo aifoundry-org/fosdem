@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Plumbers · FOSDEM 2027</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%239c3381'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>AI</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">AI</span>
+    <div>
+      <div class="brand-title" id="track-name">AI Plumbers</div>
+      <div class="brand-sub">FOSDEM 2027 · Track browser</div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#/proposals" data-tab="proposals">Proposals <span class="count" id="tab-count-proposals"></span></a>
+    <a href="#/speakers" data-tab="speakers">Speakers <span class="count" id="tab-count-speakers"></span></a>
+    <a href="#/projects" data-tab="projects">Projects <span class="count" id="tab-count-projects"></span></a>
+    <a href="#/picks" data-tab="picks">Picks <span class="count" id="tab-count-picks"></span></a>
+    <a href="#/schedule" data-tab="schedule">Schedule <span class="count" id="tab-count-schedule"></span></a>
+    <a href="#/organizers" data-tab="organizers">Organizers <span class="count" id="tab-count-organizers"></span></a>
+    <a href="#/overview" data-tab="overview">Overview</a>
+    <a href="#/activity" data-tab="activity">Activity <span class="count hot" id="tab-count-activity"></span></a>
+  </nav>
+  <div class="sync" id="sync">
+    <span class="sync-dot" id="sync-dot"></span>
+    <button class="sync-text" id="sync-text" type="button">…</button>
+    <button class="btn ghost sm" id="sync-btn" title="Pull fresh data from Pretalx (read-only)">
+      <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 4a8 8 0 0 1 7.75 6h-2.1A6 6 0 0 0 6.3 8.3L9 11H2V4l2.9 2.9A8 8 0 0 1 12 4zm0 16a8 8 0 0 1-7.75-6h2.1a6 6 0 0 0 11.35 1.7L15 13h7v7l-2.9-2.9A8 8 0 0 1 12 20z"/></svg>
+      Sync now
+    </button>
+    <button class="btn ghost sm icon" id="help-btn" title="Keyboard shortcuts (?)">?</button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Proposals -->
+  <section class="view" id="view-proposals">
+    <aside class="listpane">
+      <div class="listtools">
+        <div class="search">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l5.4 5.4-1.42 1.4-5.4-5.38A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+          <input id="q" type="search" placeholder="Search title, abstract, speaker…  ( / )" autocomplete="off">
+        </div>
+        <div class="filters" id="filters"></div>
+        <div class="listmeta">
+          <span id="list-count"></span>
+          <div class="listmeta-right">
+            <select id="sort" title="Sort">
+              <option value="title">Title A–Z</option>
+              <option value="score">Review score ↓</option>
+              <option value="picks">Most picked by organizers</option>
+              <option value="reviews">Fewest reviews</option>
+              <option value="verdict">My verdict</option>
+              <option value="updated">Recently changed</option>
+              <option value="duration">Requested length</option>
+              <option value="speaker">Speaker</option>
+            </select>
+            <button class="btn ghost sm" id="export-btn" title="Export the filtered list as CSV">CSV</button>
+          </div>
+        </div>
+      </div>
+      <ol class="list" id="list"></ol>
+    </aside>
+    <article class="detail" id="detail"></article>
+  </section>
+
+  <!-- Organizers -->
+  <section class="view" id="view-organizers">
+    <div class="page">
+      <div class="page-head">
+        <h1>AI Plumbers organizers</h1>
+        <div class="search wide">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l5.4 5.4-1.42 1.4-5.4-5.38A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+          <input id="oq" type="search" placeholder="Search organizers, companies, projects, topics…" autocomplete="off">
+        </div>
+        <button class="btn ghost sm" id="org-copy-emails" title="Copy e-mail addresses of the listed organizers">Copy e-mails</button>
+      </div>
+      <div class="sp-tools" id="org-tools"></div>
+      <p class="muted small research-src" id="org-src"></p>
+      <nav class="org-jump" id="org-jump"></nav>
+      <div id="org-grid"></div>
+    </div>
+  </section>
+
+  <!-- Speakers -->
+  <section class="view" id="view-speakers">
+    <div class="page">
+      <div class="page-head">
+        <h1>Speakers</h1>
+        <div class="search wide">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l5.4 5.4-1.42 1.4-5.4-5.38A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+          <input id="sq" type="search" placeholder="Search speakers…" autocomplete="off">
+        </div>
+        <button class="btn ghost sm" id="copy-emails" title="Copy e-mail addresses of the listed speakers">Copy e-mails</button>
+      </div>
+      <div class="sp-tools" id="speaker-tools"></div>
+      <p class="muted small research-src" id="research-src"></p>
+      <div id="speaker-grid"></div>
+    </div>
+  </section>
+
+  <!-- Projects (projects.js) -->
+  <section class="view" id="view-projects">
+    <div class="page">
+      <div class="page-head">
+        <h1>Projects</h1>
+        <div class="search wide">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l5.4 5.4-1.42 1.4-5.4-5.38A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+          <input id="pjq" type="search" placeholder="Search projects, repositories, talks…" autocomplete="off">
+        </div>
+      </div>
+      <div class="sp-tools" id="project-tools"></div>
+      <p class="muted small research-src" id="project-src"></p>
+      <div id="project-grid"></div>
+    </div>
+  </section>
+
+  <!-- Picks (picks.js): the organizers' lists for the final schedule, compared -->
+  <section class="view" id="view-picks">
+    <div class="page">
+      <div class="page-head">
+        <h1 id="pk-title">Picks</h1>
+        <div class="search wide" id="pk-search">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l5.4 5.4-1.42 1.4-5.4-5.38A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+          <input id="pkq" type="search" placeholder="Search the picked talks, speakers…" autocomplete="off">
+        </div>
+      </div>
+      <div id="picks"></div>
+    </div>
+  </section>
+
+  <!-- Schedule -->
+  <section class="view" id="view-schedule">
+    <div class="sch-main">
+      <div class="sch-head">
+        <div class="sch-top">
+          <button class="sch-dayline" id="sch-dayline" title="Date, hours, room, changeover"></button>
+          <div class="sch-actions">
+            <div class="seg" id="sch-mode"><button data-smode="plan" title="Arrange sessions and talks">Plan</button><button data-smode="program" title="What attendees will see">Program</button></div>
+            <button class="btn sm ghost icon" id="sch-undo" title="Undo (Ctrl+Z)">↶</button>
+            <button class="btn sm ghost icon" id="sch-redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+            <button class="btn sm" id="sch-arrange">Arrange ▾</button>
+            <button class="btn sm" id="sch-export">Export ▾</button>
+            <span class="save-state" id="sch-save"></span>
+          </div>
+        </div>
+        <div class="sch-settings" id="sch-settings" hidden></div>
+        <div class="sch-stats" id="sch-stats"></div>
+        <div class="sch-minimap" id="sch-minimap"></div>
+      </div>
+      <div class="sch-body" id="sch-body"></div>
+    </div>
+    <aside class="sch-pool" id="sch-pool">
+      <div class="pool-head">
+        <div class="pool-title"><b>Unscheduled</b> <span class="n" id="pool-count"></span><span class="muted small">drag into the day, or press +</span></div>
+        <div class="search">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l5.4 5.4-1.42 1.4-5.4-5.38A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+          <input id="pool-q" type="search" placeholder="Search proposals…  ( / )" autocomplete="off">
+        </div>
+        <div class="chips" id="pool-filters"></div>
+      </div>
+      <div class="pool-list" id="pool-list"></div>
+    </aside>
+  </section>
+
+  <!-- Overview -->
+  <section class="view" id="view-overview">
+    <div class="page" id="overview"></div>
+  </section>
+
+  <!-- Activity -->
+  <section class="view" id="view-activity">
+    <div class="page" id="activity"></div>
+  </section>
+</main>
+
+<div class="modal" id="help" hidden>
+  <div class="modal-card">
+    <h2>Keyboard shortcuts</h2>
+    <dl class="keys">
+      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next / previous proposal</dd>
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>a</kbd> <kbd>m</kbd> <kbd>r</kbd></dt><dd>Mark Accept / Maybe / Reject</dd>
+      <dt><kbd>x</kbd></dt><dd>Clear verdict</dd>
+      <dt><kbd>s</kbd></dt><dd>Star / unstar</dd>
+      <dt><kbd>n</kbd></dt><dd>Write a private note</dd>
+      <dt><kbd>l</kbd></dt><dd>Add a label</dd>
+      <dt><kbd>o</kbd></dt><dd>Open in Pretalx</dd>
+      <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Switch tabs</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Undo a schedule change (<kbd>Shift</kbd> to redo)</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Leave field / close</dd>
+    </dl>
+    <p class="muted small">Verdicts, stars, labels, notes and the schedule draft are stored only on this VM. Nothing is ever written back to Pretalx.</p>
+    <button class="btn" data-close>Got it</button>
+  </div>
+</div>
+<div class="modal" id="report-modal" hidden><div class="modal-card report-card" role="dialog" aria-modal="true" aria-labelledby="rp-title"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+<script src="/schedule.js"></script>
+<script src="/report.js"></script>
+<script src="/projects.js"></script>
+<script src="/picks.js"></script>
+</body>
+</html>

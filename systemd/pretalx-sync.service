@@ -1,0 +1,16 @@
+[Unit]
+Description=Read-only sync of Pretalx (fosdem-2027) to local SQLite
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=exedev
+WorkingDirectory=/home/exedev/fosdem
+# settings (the track, the data folder ~/fosdem-data) come from /home/exedev/fosdem/config.env
+ExecStart=/usr/bin/python3 /home/exedev/fosdem/sync.py
+ExecStartPost=-/usr/bin/python3 /home/exedev/fosdem/enrichment/match.py
+# what changed in the track since the previous sync (shown in the web UI and by `pretalx-sync report`)
+ExecStartPost=-/usr/bin/python3 /home/exedev/fosdem/web/report.py --generate
+# commit the data folder to its git repository, and push it if it has a remote called origin
+ExecStartPost=-/usr/bin/python3 /home/exedev/fosdem/backup.py

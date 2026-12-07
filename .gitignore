@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+# The data lives in its own folder (PRETALX_DATA_DIR, ~/fosdem-data by default), never in this repository.
+data/
+*.db
+*.db-journal
+*.tmp

@@ -1,0 +1,52 @@
+{
+ "_doc": [
+  "EXAMPLE. Copy it to <data>/project_research/projects.json (the data folder, see settings.py) and edit it there.",
+  "Curation for the Projects tab (web/projects.py). The research files in out/ say which proposal covers which",
+  "repository; this file only says how a repository is shown. Every entry is found by its `repo`.",
+  "  name        the name on the plaque (default: the name most research files use)",
+  "  aliases     other names; they are searchable and are looked for in proposal texts ('also named in')",
+  "  about       one line under the name (default: the repository's own description)",
+  "  known       true/false: force the 'well-known' section; without it the star count decides",
+  "  stars_from  a mirror on a forge whose stars are shown, for projects that live on their own server",
+  "  repos       other repositories that belong on this plaque (they become the talk's linked component)",
+  "  homepage, license, avatar   shown as given",
+  "  match       false: never look for the name in proposal texts (names that are also ordinary words)",
+  "  exact_case  true/false: whether a text match must have the same capitalisation",
+  "Check a new address first:  python3 enrichment/project_stats.py check <URL>"
+ ],
+ "projects": [
+  {
+   "name": "Linux kernel",
+   "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
+   "stars_from": "https://github.com/torvalds/linux",
+   "about": "The Linux kernel source tree.",
+   "license": "GPL-2.0-only",
+   "homepage": "https://kernel.org"
+  },
+  {
+   "name": "Git",
+   "repo": "https://git.kernel.org/pub/scm/git/git.git",
+   "stars_from": "https://github.com/git/git",
+   "about": "The distributed version control system.",
+   "homepage": "https://git-scm.com",
+   "match": false
+  },
+  {
+   "name": "PostgreSQL",
+   "repo": "https://github.com/postgres/postgres",
+   "aliases": [
+    "Postgres"
+   ],
+   "about": "The PostgreSQL database (GitHub mirror of the official repository).",
+   "homepage": "https://www.postgresql.org"
+  },
+  {
+   "name": "Mesa",
+   "repo": "https://gitlab.freedesktop.org/mesa/mesa",
+   "known": true,
+   "about": "The Mesa 3D graphics library: open drivers for OpenGL, Vulkan and friends.",
+   "homepage": "https://mesa3d.org",
+   "exact_case": true
+  }
+ ]
+}
